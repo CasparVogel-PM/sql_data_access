@@ -2,10 +2,8 @@ from sqlalchemy.orm import Session
 from uuid import UUID
 from typing import List, Optional
 from .. import database_models as models
-from ..models.campaign import CampaignCreate, CampaignUpdate, CampaignRead, ValueCreate, ValueUpdate
-from datetime import datetime
-from sqlalchemy import select
-from sqlalchemy.exc import NoResultFound
+from ..models.campaign import CampaignCreate, CampaignUpdate, ValueCreate, ValueUpdate
+from datetime import datetime, timezone
 
 
 VALID_TRANSITIONS = {
@@ -14,6 +12,10 @@ VALID_TRANSITIONS = {
     "in_approval": ["approved"],
     "approved": [],
 }
+
+
+def _now():
+    return datetime.now(timezone.utc)
 
 
 def create_campaign(db: Session, data: CampaignCreate) -> models.Campaign:
@@ -28,7 +30,7 @@ def list_campaigns(db: Session) -> List[models.Campaign]:
     return db.query(models.Campaign).all()
 
 
-def get_campaign(db: Session, campaign_id: UUID) -> Optional[models.Campaign]:
+def get_campaign(db: Session, campaign_id) -> Optional[models.Campaign]:
     return db.query(models.Campaign).filter(models.Campaign.id == campaign_id).one_or_none()
 
 
@@ -45,17 +47,28 @@ def update_campaign(db: Session, campaign: models.Campaign, patch: CampaignUpdat
     return campaign
 
 
-def delete_campaign(db: Session, campaign: models.Campaign):
+def delete_campaign(db: Session, campaign: models.Campaign) -> None:
     db.delete(campaign)
     db.commit()
 
 
-def create_value(db: Session, campaign: models.Campaign, data: ValueCreate, changed_by: Optional[str] = None) -> models.CampaignValue:
-    val = models.CampaignValue(campaign_id=campaign.id, value_type=data.value_type, value=data.value, changed_by_user_id=changed_by)
+def create_value(
+    db: Session,
+    campaign: models.Campaign,
+    data: ValueCreate,
+    changed_by: Optional[str] = None,
+) -> models.CampaignValue:
+    val = models.CampaignValue(
+        campaign_id=campaign.id,
+        value_type=data.value_type,
+        value=data.value,
+        changed_by_user_id=changed_by,
+    )
     db.add(val)
+    db.flush()
+    record_audit(db, campaign.id, val.id, "created", None, _serialize_value(val), changed_by)
     db.commit()
     db.refresh(val)
-    record_audit(db, campaign.id, val.id, "created", None, _serialize_value(val), changed_by)
     return val
 
 
@@ -63,7 +76,12 @@ def list_values(db: Session, campaign: models.Campaign) -> List[models.CampaignV
     return db.query(models.CampaignValue).filter(models.CampaignValue.campaign_id == campaign.id).all()
 
 
-def update_value(db: Session, value: models.CampaignValue, patch: ValueUpdate, changed_by: Optional[str] = None) -> models.CampaignValue:
+def update_value(
+    db: Session,
+    value: models.CampaignValue,
+    patch: ValueUpdate,
+    changed_by: Optional[str] = None,
+) -> models.CampaignValue:
     if value.is_locked:
         raise ValueError("Value is locked and cannot be edited")
     old = _serialize_value(value)
@@ -72,65 +90,99 @@ def update_value(db: Session, value: models.CampaignValue, patch: ValueUpdate, c
     if patch.is_locked is not None:
         value.is_locked = patch.is_locked
     value.changed_by_user_id = changed_by
-    value.changed_at = datetime.utcnow()
+    value.changed_at = _now()
     db.add(value)
+    db.flush()
+    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     db.commit()
     db.refresh(value)
-    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     return value
 
 
-def delete_value(db: Session, value: models.CampaignValue, changed_by: Optional[str] = None):
+def delete_value(
+    db: Session,
+    value: models.CampaignValue,
+    changed_by: Optional[str] = None,
+) -> None:
     old = _serialize_value(value)
     cid = value.campaign_id
     vid = value.id
-    db.delete(value)
     record_audit(db, cid, vid, "deleted", old, None, changed_by)
+    db.delete(value)
     db.commit()
 
 
-def update_status(db: Session, value: models.CampaignValue, new_status: str, changed_by: Optional[str] = None) -> models.CampaignValue:
+def update_status(
+    db: Session,
+    value: models.CampaignValue,
+    new_status: str,
+    changed_by: Optional[str] = None,
+) -> models.CampaignValue:
     cur = value.status.value if hasattr(value.status, "value") else value.status
     if new_status not in VALID_TRANSITIONS.get(cur, []):
-        raise ValueError(f"Invalid status transition {cur} -> {new_status}")
+        raise ValueError(f"Invalid status transition: {cur} -> {new_status}")
     old = _serialize_value(value)
     value.status = new_status
     value.changed_by_user_id = changed_by
-    value.changed_at = datetime.utcnow()
+    value.changed_at = _now()
     db.add(value)
+    db.flush()
+    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     db.commit()
     db.refresh(value)
-    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     return value
 
 
-def toggle_lock(db: Session, value: models.CampaignValue, is_locked: bool, changed_by: Optional[str] = None) -> models.CampaignValue:
+def toggle_lock(
+    db: Session,
+    value: models.CampaignValue,
+    is_locked: bool,
+    changed_by: Optional[str] = None,
+) -> models.CampaignValue:
     old = _serialize_value(value)
     value.is_locked = is_locked
     value.changed_by_user_id = changed_by
-    value.changed_at = datetime.utcnow()
+    value.changed_at = _now()
     db.add(value)
+    db.flush()
+    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     db.commit()
     db.refresh(value)
-    record_audit(db, value.campaign_id, value.id, "updated", old, _serialize_value(value), changed_by)
     return value
 
 
-def get_history(db: Session, campaign_id: UUID):
-    return db.query(models.AuditLog).filter(models.AuditLog.campaign_id == campaign_id).order_by(models.AuditLog.changed_at.desc()).all()
+def get_history(db: Session, campaign_id):
+    return (
+        db.query(models.AuditLog)
+        .filter(models.AuditLog.campaign_id == campaign_id)
+        .order_by(models.AuditLog.changed_at.desc())
+        .all()
+    )
 
 
-def get_value_history(db: Session, value_id: UUID):
-    return db.query(models.AuditLog).filter(models.AuditLog.value_id == value_id).order_by(models.AuditLog.changed_at.desc()).all()
+def get_value_history(db: Session, value_id):
+    return (
+        db.query(models.AuditLog)
+        .filter(models.AuditLog.value_id == value_id)
+        .order_by(models.AuditLog.changed_at.desc())
+        .all()
+    )
 
 
-def record_audit(db: Session, campaign_id, value_id, action, old_value, new_value, changed_by=None):
-    log = models.AuditLog(campaign_id=campaign_id, value_id=value_id, action=action, old_value=old_value, new_value=new_value, changed_by=changed_by)
+def record_audit(db, campaign_id, value_id, action, old_value, new_value, changed_by=None):
+    log = models.AuditLog(
+        campaign_id=campaign_id,
+        value_id=value_id,
+        action=action,
+        old_value=old_value,
+        new_value=new_value,
+        changed_by=changed_by,
+    )
     db.add(log)
     db.flush()
 
 
-def _serialize_value(value: models.CampaignValue):
+def _serialize_value(value: models.CampaignValue) -> dict:
     return {
         "id": str(value.id),
         "campaign_id": str(value.campaign_id),

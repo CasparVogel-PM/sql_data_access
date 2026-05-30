@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campaign Manager — Test UI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3e;
+      --accent: #7c6af7;
+      --accent-dim: #3d3680;
+      --green: #3fb950;
+      --red: #f85149;
+      --text: #cdd6f4;
+      --muted: #6c7086;
+    }
+    * { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+    a { color: var(--accent); }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: 220px; height: 100vh;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 20px 0; display: flex; flex-direction: column;
+    }
+    .sidebar-brand { padding: 0 20px 20px; font-size: 15px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--border); }
+    .sidebar-brand span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    .nav-item a { display: block; padding: 9px 20px; color: var(--muted); text-decoration: none; border-left: 3px solid transparent; transition: all .15s; }
+    .nav-item a:hover, .nav-item a.active { color: var(--text); border-left-color: var(--accent); background: rgba(124,106,247,.08); }
+    .nav-section { padding: 14px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+    /* ── Token bar ── */
+    #token-bar { position: fixed; top: 0; left: 220px; right: 0; height: 44px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 10px; z-index: 100; }
+    #token-bar .label { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    #token-display { flex: 1; font-size: 11px; font-family: monospace; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #token-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    #token-bar .dot.on { background: var(--green); }
+
+    /* ── Main content ── */
+    .main { margin-left: 220px; padding-top: 44px; }
+    .section { display: none; padding: 28px 32px; }
+    .section.active { display: block; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+    /* ── Cards ── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
+    .card-header { padding: 12px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .card-body { padding: 18px; }
+    .card-header .badge-method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+    .badge-post { background: rgba(63,185,80,.2); color: var(--green); }
+    .badge-get  { background: rgba(88,166,255,.2); color: #58a6ff; }
+    .badge-put  { background: rgba(255,163,0,.2);  color: #ffa300; }
+    .badge-del  { background: rgba(248,81,73,.2);  color: var(--red); }
+
+    /* ── Inputs ── */
+    .form-control, .form-select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; font-size: 13px;
+    }
+    .form-control:focus, .form-select:focus { background: var(--bg); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(124,106,247,.25); }
+    .form-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-control::placeholder { color: var(--border); }
+
+    /* ── Buttons ── */
+    .btn-primary { background: var(--accent); border-color: var(--accent); font-size: 13px; }
+    .btn-primary:hover { background: #6a58e0; border-color: #6a58e0; }
+    .btn-outline-secondary { border-color: var(--border); color: var(--muted); font-size: 13px; }
+    .btn-outline-secondary:hover { background: var(--border); color: var(--text); }
+    .btn-sm { padding: 4px 12px; font-size: 12px; }
+
+    /* ── Response pane ── */
+    .response-pane { margin-top: 14px; }
+    .response-pane .status-line { font-size: 12px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .status-ok  { color: var(--green); }
+    .status-err { color: var(--red); }
+    pre.response-body {
+      background: #0d1117; color: #7ee787; padding: 14px; border-radius: 8px;
+      font-size: 12px; max-height: 260px; overflow-y: auto; margin: 0;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Campaign list ── */
+    .campaign-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s; }
+    .campaign-item:hover { border-color: var(--accent); }
+    .campaign-item .name { font-weight: 600; }
+    .campaign-item .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .campaign-item.selected { border-color: var(--accent); background: rgba(124,106,247,.06); }
+
+    /* ── Value pills ── */
+    .value-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; }
+    .value-card .top { display: flex; align-items: center; gap: 10px; }
+    .value-card .type-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--accent-dim); color: #ccc; }
+    .value-card .amount { font-size: 18px; font-weight: 700; }
+    .value-card .bottom { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; border: 1px solid; }
+    .pill-draft     { border-color: #555; color: #999; }
+    .pill-ready     { border-color: #ffa300; color: #ffa300; }
+    .pill-in_approval { border-color: #58a6ff; color: #58a6ff; }
+    .pill-approved  { border-color: var(--green); color: var(--green); }
+    .pill-locked    { border-color: var(--red); color: var(--red); }
+    .pill-unlocked  { border-color: #555; color: #777; }
+
+    /* ── Misc ── */
+    .id-chip { font-family: monospace; font-size: 11px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; }
+    hr { border-color: var(--border); }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--accent-dim); color: var(--accent); border-radius: 50%; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .alert-custom { background: rgba(124,106,247,.12); border: 1px solid var(--accent-dim); border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+<div class="sidebar">
+  <div class="sidebar-brand">
+    Campaign Manager
+    <span>API Test UI</span>
+  </div>
+  <nav class="mt-2">
+    <div class="nav-section">Authentication</div>
+    <div class="nav-item"><a href="#" onclick="show('auth')" id="nav-auth" class="active">Register &amp; Token</a></div>
+    <div class="nav-section">Campaigns</div>
+    <div class="nav-item"><a href="#" onclick="show('campaigns')" id="nav-campaigns">Manage Campaigns</a></div>
+    <div class="nav-section">Values</div>
+    <div class="nav-item"><a href="#" onclick="show('values')" id="nav-values">Budget Values</a></div>
+    <div class="nav-section">Audit</div>
+    <div class="nav-item"><a href="#" onclick="show('history')" id="nav-history">Change History</a></div>
+    <div class="nav-section">Quick Ref</div>
+    <div class="nav-item"><a href="/docs" target="_blank">Swagger UI ↗</a></div>
+    <div class="nav-item"><a href="/health" target="_blank">Health check ↗</a></div>
+  </nav>
+</div>
+
+<!-- ═══════════════════════ TOKEN BAR ═══════════════════════ -->
+<div id="token-bar">
+  <div class="dot" id="token-dot"></div>
+  <div class="label">Bearer token</div>
+  <div id="token-display">— not set —</div>
+  <button class="btn btn-outline-secondary btn-sm" onclick="clearToken()">Clear</button>
+</div>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<div class="main">
+
+  <!-- ────────── AUTH ────────── -->
+  <div id="section-auth" class="section active">
+    <h2>Authentication</h2>
+
+    <!-- Step 1: Register -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-num">1</span>
+        <span class="badge-method badge-post">POST</span>
+        /api/auth/register-agent
+        <span class="ms-auto text-muted" style="font-size:11px;font-weight:400">Create a new AI agent client</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-5">
+            <label class="form-label">Agent name</label>
+            <input id="reg-name" class="form-control" placeholder="my-agent" value="test-agent">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Scopes (comma-separated)</label>
+            <input id="reg-scopes" class="form-control" placeholder="read,write" value="read,write">
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" onclick="registerAgent()">Register</button>
+          </div>
+        </div>
+        <div class="response-pane" id="reg-resp" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Saved credentials -->
+    <div class="card" id="cred-card" style="display:none">
+      <div class="card-header">Saved credentials</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Client ID</label>
+            <input id="saved-cid" class="form-control" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Client Secret <small class="text-muted">(shown once)</small></label>
+            <input id="saved-secret" class="form-control" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Token -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-num">2</span>
+        <span class="badge-method badge-post">POST</span>
+        /api/auth/token
+        <span class="ms-auto text-muted" style="font-size:11px;font-weight:400">Exchange credentials for a JWT</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-5">
+            <label class="form-label">Client ID</label>
+            <input id="tok-cid" class="form-control" placeholder="paste or auto-filled">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Client Secret</label>
+            <input id="tok-secret" class="form-control" type="password" placeholder="paste or auto-filled">
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" onclick="getToken()">Get token</button>
+          </div>
+        </div>
+        <div class="response-pane" id="tok-resp" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Step 3: Refresh -->
+    <div class="card">
+      <div class="card-header">
+        <span class="step-num">3</span>
+        <span class="badge-method badge-post">POST</span>
+        /api/auth/refresh
+        <span class="ms-auto text-muted" style="font-size:11px;font-weight:400">Refresh an expired access token</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-10">
+            <label class="form-label">Refresh token</label>
+            <input id="refresh-tok" class="form-control" placeholder="auto-filled after step 2">
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" onclick="refreshToken()">Refresh</button>
+          </div>
+        </div>
+        <div class="response-pane" id="refresh-resp" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────── CAMPAIGNS ────────── -->
+  <div id="section-campaigns" class="section">
+    <h2>Campaigns</h2>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+
+        <!-- Create -->
+        <div class="card">
+          <div class="card-header">
+            <span class="badge-method badge-post">POST</span> /api/campaigns
+          </div>
+          <div class="card-body">
+            <div class="mb-2">
+              <label class="form-label">Name</label>
+              <input id="c-name" class="form-control" value="Q3 2024">
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label">Start date</label>
+                <input id="c-start" class="form-control" type="date" value="2024-07-01">
+              </div>
+              <div class="col-6">
+                <label class="form-label">End date</label>
+                <input id="c-end" class="form-control" type="date" value="2024-09-30">
+              </div>
+            </div>
+            <button class="btn btn-primary w-100" onclick="createCampaign()">Create campaign</button>
+            <div class="response-pane" id="ccreate-resp" style="display:none"></div>
+          </div>
+        </div>
+
+        <!-- List -->
+        <div class="card">
+          <div class="card-header">
+            <span class="badge-method badge-get">GET</span> /api/campaigns
+            <button class="btn btn-outline-secondary btn-sm ms-auto" onclick="listCampaigns()">Refresh</button>
+          </div>
+          <div class="card-body p-3">
+            <div id="campaign-list"><span class="text-muted" style="font-size:12px">Click Refresh to load</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <!-- Selected campaign details / edit / delete -->
+        <div class="card" id="campaign-detail" style="display:none">
+          <div class="card-header">
+            Selected campaign
+            <span id="detail-id" class="id-chip ms-2"></span>
+          </div>
+          <div class="card-body">
+            <div class="mb-2">
+              <label class="form-label">Name</label>
+              <input id="d-name" class="form-control">
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label">Start date</label>
+                <input id="d-start" class="form-control" type="date">
+              </div>
+              <div class="col-6">
+                <label class="form-label">End date</label>
+                <input id="d-end" class="form-control" type="date">
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary" onclick="updateCampaign()">
+                <span class="badge-method badge-put">PUT</span> Update
+              </button>
+              <button class="btn btn-outline-secondary" onclick="deleteCampaign()" style="color:var(--red);border-color:var(--red)">
+                <span class="badge-method badge-del">DEL</span> Delete
+              </button>
+            </div>
+            <div class="response-pane" id="cupdate-resp" style="display:none"></div>
+          </div>
+        </div>
+
+        <!-- Raw GET by ID -->
+        <div class="card">
+          <div class="card-header">
+            <span class="badge-method badge-get">GET</span> /api/campaigns/{id}
+          </div>
+          <div class="card-body">
+            <div class="row g-2">
+              <div class="col-9">
+                <input id="get-cid" class="form-control" placeholder="Campaign UUID">
+              </div>
+              <div class="col-3">
+                <button class="btn btn-primary w-100" onclick="getCampaign()">Fetch</button>
+              </div>
+            </div>
+            <div class="response-pane" id="cget-resp" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────── VALUES ────────── -->
+  <div id="section-values" class="section">
+    <h2>Budget Values</h2>
+
+    <div class="alert-custom">
+      <strong>Select a campaign first</strong> — go to Manage Campaigns and click a row, or paste a Campaign ID below.
+    </div>
+
+    <div class="row g-2 mb-4">
+      <div class="col-md-8">
+        <label class="form-label">Campaign ID</label>
+        <input id="v-campaign-id" class="form-control" placeholder="UUID of the campaign">
+      </div>
+      <div class="col-md-4 d-flex align-items-end">
+        <button class="btn btn-primary w-100" onclick="listValues()">Load values</button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+
+        <!-- Create value -->
+        <div class="card">
+          <div class="card-header">
+            <span class="badge-method badge-post">POST</span> .../values
+          </div>
+          <div class="card-body">
+            <div class="mb-2">
+              <label class="form-label">Value type</label>
+              <select id="v-type" class="form-select">
+                <option>budget_1</option><option>budget_2</option>
+                <option>budget_3</option><option>budget_4</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Amount</label>
+              <input id="v-amount" class="form-control" type="number" value="50000">
+            </div>
+            <button class="btn btn-primary w-100" onclick="createValue()">Add value</button>
+            <div class="response-pane" id="vcreate-resp" style="display:none"></div>
+          </div>
+        </div>
+
+      </div>
+      <div class="col-lg-7">
+        <div id="value-list"><span class="text-muted" style="font-size:12px">Click Load values to populate</span></div>
+      </div>
+    </div>
+
+    <!-- Value actions -->
+    <div class="card mt-4" id="value-action-card" style="display:none">
+      <div class="card-header">
+        Actions on value <span id="va-id" class="id-chip ms-2"></span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <!-- Update amount -->
+          <div class="col-md-4">
+            <label class="form-label"><span class="badge-method badge-put">PUT</span> Update amount</label>
+            <div class="input-group">
+              <input id="va-amount" class="form-control" type="number">
+              <button class="btn btn-primary" onclick="updateValue()">Set</button>
+            </div>
+          </div>
+          <!-- Status -->
+          <div class="col-md-4">
+            <label class="form-label"><span class="badge-method badge-put">PUT</span> Advance status</label>
+            <div class="input-group">
+              <select id="va-status" class="form-select">
+                <option value="ready">ready</option>
+                <option value="in_approval">in_approval</option>
+                <option value="approved">approved</option>
+              </select>
+              <button class="btn btn-primary" onclick="updateStatus()">Set</button>
+            </div>
+          </div>
+          <!-- Lock -->
+          <div class="col-md-4">
+            <label class="form-label"><span class="badge-method badge-put">PUT</span> Lock / Unlock</label>
+            <div class="d-flex gap-2">
+              <button class="btn btn-primary flex-fill" onclick="setLock(true)" style="background:#c0392b;border-color:#c0392b">🔒 Lock</button>
+              <button class="btn btn-primary flex-fill" onclick="setLock(false)" style="background:#27ae60;border-color:#27ae60">🔓 Unlock</button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2 d-flex gap-2">
+          <button class="btn btn-outline-secondary btn-sm" onclick="deleteValue()" style="color:var(--red);border-color:var(--red)">
+            <span class="badge-method badge-del">DEL</span> Delete value
+          </button>
+        </div>
+        <div class="response-pane" id="vaction-resp" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────────── HISTORY ────────── -->
+  <div id="section-history" class="section">
+    <h2>Change History</h2>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="badge-method badge-get">GET</span> Campaign history
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-9">
+            <input id="hist-cid" class="form-control" placeholder="Campaign UUID">
+          </div>
+          <div class="col-3">
+            <button class="btn btn-primary w-100" onclick="getCampaignHistory()">Load</button>
+          </div>
+        </div>
+        <div class="response-pane" id="hist-resp" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="badge-method badge-get">GET</span> Value history
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-5">
+            <input id="histv-cid" class="form-control" placeholder="Campaign UUID">
+          </div>
+          <div class="col-5">
+            <input id="histv-vid" class="form-control" placeholder="Value UUID">
+          </div>
+          <div class="col-2">
+            <button class="btn btn-primary w-100" onclick="getValueHistory()">Load</button>
+          </div>
+        </div>
+        <div class="response-pane" id="histv-resp" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ══════════════════════════════════════════════════════
+//  State
+// ══════════════════════════════════════════════════════
+let state = {
+  token: localStorage.getItem('cm_token') || null,
+  refreshToken: localStorage.getItem('cm_refresh') || null,
+  selectedCampaignId: null,
+  selectedValueId: null,
+};
+
+// ══════════════════════════════════════════════════════
+//  Navigation
+// ══════════════════════════════════════════════════════
+function show(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item a').forEach(a => a.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  return false;
+}
+
+// ══════════════════════════════════════════════════════
+//  Token bar
+// ══════════════════════════════════════════════════════
+function updateTokenBar() {
+  const dot = document.getElementById('token-dot');
+  const disp = document.getElementById('token-display');
+  if (state.token) {
+    dot.classList.add('on');
+    disp.textContent = state.token.substring(0, 80) + '…';
+    disp.title = state.token;
+  } else {
+    dot.classList.remove('on');
+    disp.textContent = '— not set —';
+    disp.title = '';
+  }
+}
+function clearToken() {
+  state.token = null; state.refreshToken = null;
+  localStorage.removeItem('cm_token'); localStorage.removeItem('cm_refresh');
+  updateTokenBar();
+}
+updateTokenBar();
+
+// ══════════════════════════════════════════════════════
+//  HTTP helpers
+// ══════════════════════════════════════════════════════
+async function apiFetch(method, path, body, noAuth) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (!noAuth && state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const opts = { method, headers };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  let data;
+  try { data = await res.json(); } catch { data = null; }
+  return { status: res.status, ok: res.ok, data };
+}
+
+function renderResp(elId, res) {
+  const el = document.getElementById(elId);
+  el.style.display = 'block';
+  const cls = res.ok ? 'status-ok' : 'status-err';
+  el.innerHTML = `
+    <div class="status-line">
+      <span class="${cls}">HTTP ${res.status}</span>
+      <span class="text-muted">${res.ok ? '✓ OK' : '✗ Error'}</span>
+    </div>
+    <pre class="response-body">${JSON.stringify(res.data, null, 2)}</pre>`;
+}
+
+// ══════════════════════════════════════════════════════
+//  Auth
+// ══════════════════════════════════════════════════════
+async function registerAgent() {
+  const name = document.getElementById('reg-name').value;
+  const scopes = document.getElementById('reg-scopes').value.split(',').map(s => s.trim()).filter(Boolean);
+  const res = await apiFetch('POST', '/api/auth/register-agent', { name, scopes }, true);
+  renderResp('reg-resp', res);
+  if (res.ok) {
+    document.getElementById('saved-cid').value = res.data.client_id;
+    document.getElementById('saved-secret').value = res.data.client_secret;
+    document.getElementById('tok-cid').value = res.data.client_id;
+    document.getElementById('tok-secret').value = res.data.client_secret;
+    document.getElementById('cred-card').style.display = 'block';
+  }
+}
+
+async function getToken() {
+  const client_id = document.getElementById('tok-cid').value;
+  const client_secret = document.getElementById('tok-secret').value;
+  const res = await apiFetch('POST', '/api/auth/token', { client_id, client_secret }, true);
+  renderResp('tok-resp', res);
+  if (res.ok) {
+    state.token = res.data.access_token;
+    state.refreshToken = res.data.refresh_token;
+    localStorage.setItem('cm_token', state.token);
+    if (state.refreshToken) { localStorage.setItem('cm_refresh', state.refreshToken); document.getElementById('refresh-tok').value = state.refreshToken; }
+    updateTokenBar();
+  }
+}
+
+async function refreshToken() {
+  const refresh_token = document.getElementById('refresh-tok').value || state.refreshToken;
+  const res = await apiFetch('POST', '/api/auth/refresh', { refresh_token }, true);
+  renderResp('refresh-resp', res);
+  if (res.ok) {
+    state.token = res.data.access_token;
+    localStorage.setItem('cm_token', state.token);
+    updateTokenBar();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  Campaigns
+// ══════════════════════════════════════════════════════
+async function createCampaign() {
+  const res = await apiFetch('POST', '/api/campaigns', {
+    name: document.getElementById('c-name').value,
+    start_date: document.getElementById('c-start').value,
+    end_date: document.getElementById('c-end').value,
+  });
+  renderResp('ccreate-resp', res);
+  if (res.ok) listCampaigns();
+}
+
+async function listCampaigns() {
+  const res = await apiFetch('GET', '/api/campaigns');
+  const el = document.getElementById('campaign-list');
+  if (!res.ok) { el.innerHTML = `<span class="text-danger">Error ${res.status}</span>`; return; }
+  if (!res.data.length) { el.innerHTML = '<span class="text-muted" style="font-size:12px">No campaigns yet</span>'; return; }
+  el.innerHTML = res.data.map(c => `
+    <div class="campaign-item" id="ci-${c.id}" onclick="selectCampaign(${JSON.stringify(c).replace(/"/g,'&quot;')})">
+      <div class="name">${c.name}</div>
+      <div class="meta">${c.start_date} → ${c.end_date} &nbsp;·&nbsp; <span class="id-chip">${c.id.substring(0,8)}…</span></div>
+    </div>`).join('');
+}
+
+function selectCampaign(c) {
+  state.selectedCampaignId = c.id;
+  document.querySelectorAll('.campaign-item').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('ci-' + c.id);
+  if (el) el.classList.add('selected');
+  document.getElementById('detail-id').textContent = c.id.substring(0,8) + '…';
+  document.getElementById('d-name').value = c.name;
+  document.getElementById('d-start').value = c.start_date;
+  document.getElementById('d-end').value = c.end_date;
+  document.getElementById('campaign-detail').style.display = 'block';
+  document.getElementById('get-cid').value = c.id;
+  // pre-fill values tab
+  document.getElementById('v-campaign-id').value = c.id;
+  document.getElementById('hist-cid').value = c.id;
+  document.getElementById('histv-cid').value = c.id;
+}
+
+async function getCampaign() {
+  const id = document.getElementById('get-cid').value;
+  const res = await apiFetch('GET', `/api/campaigns/${id}`);
+  renderResp('cget-resp', res);
+  if (res.ok) selectCampaign(res.data);
+}
+
+async function updateCampaign() {
+  const id = state.selectedCampaignId;
+  if (!id) return alert('Select a campaign first');
+  const res = await apiFetch('PUT', `/api/campaigns/${id}`, {
+    name: document.getElementById('d-name').value,
+    start_date: document.getElementById('d-start').value,
+    end_date: document.getElementById('d-end').value,
+  });
+  renderResp('cupdate-resp', res);
+  if (res.ok) listCampaigns();
+}
+
+async function deleteCampaign() {
+  const id = state.selectedCampaignId;
+  if (!id) return alert('Select a campaign first');
+  if (!confirm('Delete campaign ' + id + '?')) return;
+  const res = await apiFetch('DELETE', `/api/campaigns/${id}`);
+  renderResp('cupdate-resp', res);
+  if (res.ok) { state.selectedCampaignId = null; document.getElementById('campaign-detail').style.display='none'; listCampaigns(); }
+}
+
+// ══════════════════════════════════════════════════════
+//  Values
+// ══════════════════════════════════════════════════════
+async function listValues() {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!cid) return alert('Enter a Campaign ID');
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/values`);
+  renderValueList(res.data || []);
+}
+
+function renderValueList(values) {
+  const el = document.getElementById('value-list');
+  if (!values.length) { el.innerHTML = '<span class="text-muted" style="font-size:12px">No values yet</span>'; return; }
+  el.innerHTML = values.map(v => {
+    const lockPill = v.is_locked ? '<span class="pill pill-locked">🔒 locked</span>' : '<span class="pill pill-unlocked">unlocked</span>';
+    return `
+    <div class="value-card" onclick="selectValue('${v.id}', ${v.value})">
+      <div class="top">
+        <span class="type-badge">${v.value_type}</span>
+        <span class="amount">$${Number(v.value).toLocaleString()}</span>
+        <span class="ms-auto id-chip">${v.id.substring(0,8)}…</span>
+      </div>
+      <div class="bottom">
+        <span class="pill pill-${v.status}">${v.status}</span>
+        ${lockPill}
+        ${v.changed_by_user_id ? `<span class="pill" style="border-color:#555;color:#777">by ${v.changed_by_user_id.substring(0,8)}…</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectValue(vid, amount) {
+  state.selectedValueId = vid;
+  document.getElementById('va-id').textContent = vid.substring(0,8) + '…';
+  document.getElementById('va-amount').value = amount;
+  document.getElementById('histv-vid').value = vid;
+  document.getElementById('value-action-card').style.display = 'block';
+}
+
+async function createValue() {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!cid) return alert('Enter a Campaign ID');
+  const res = await apiFetch('POST', `/api/campaigns/${cid}/values`, {
+    value_type: document.getElementById('v-type').value,
+    value: parseFloat(document.getElementById('v-amount').value),
+  });
+  renderResp('vcreate-resp', res);
+  if (res.ok) listValues();
+}
+
+async function updateValue() {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!state.selectedValueId) return alert('Select a value first');
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${state.selectedValueId}`, {
+    value: parseFloat(document.getElementById('va-amount').value),
+  });
+  renderResp('vaction-resp', res);
+  if (res.ok) listValues();
+}
+
+async function updateStatus() {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!state.selectedValueId) return alert('Select a value first');
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${state.selectedValueId}/status`, {
+    status: document.getElementById('va-status').value,
+  });
+  renderResp('vaction-resp', res);
+  if (res.ok) listValues();
+}
+
+async function setLock(is_locked) {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!state.selectedValueId) return alert('Select a value first');
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${state.selectedValueId}/lock`, { is_locked });
+  renderResp('vaction-resp', res);
+  if (res.ok) listValues();
+}
+
+async function deleteValue() {
+  const cid = document.getElementById('v-campaign-id').value;
+  if (!state.selectedValueId) return alert('Select a value first');
+  if (!confirm('Delete value ' + state.selectedValueId + '?')) return;
+  const res = await apiFetch('DELETE', `/api/campaigns/${cid}/values/${state.selectedValueId}`);
+  renderResp('vaction-resp', res);
+  if (res.ok) { state.selectedValueId = null; document.getElementById('value-action-card').style.display='none'; listValues(); }
+}
+
+// ══════════════════════════════════════════════════════
+//  History
+// ══════════════════════════════════════════════════════
+async function getCampaignHistory() {
+  const cid = document.getElementById('hist-cid').value;
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/history`);
+  renderResp('hist-resp', res);
+}
+
+async function getValueHistory() {
+  const cid = document.getElementById('histv-cid').value;
+  const vid = document.getElementById('histv-vid').value;
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/values/${vid}/history`);
+  renderResp('histv-resp', res);
+}
+</script>
+</body>
+</html>
