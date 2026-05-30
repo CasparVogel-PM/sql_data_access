@@ -3,22 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campaign Manager — Test UI</title>
+  <title>Campaign Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f1117;
-      --surface: #1a1d27;
-      --border: #2a2d3e;
-      --accent: #7c6af7;
-      --accent-dim: #3d3680;
-      --green: #3fb950;
-      --red: #f85149;
-      --text: #cdd6f4;
-      --muted: #6c7086;
+      --bg:         #F5F0E8;
+      --surface:    #FDFAF5;
+      --surface-alt:#EDE7D9;
+      --border:     #DDD5C8;
+      --accent:     #C0714F;
+      --accent-dim: #F0E2D8;
+      --green:      #5A8A5A;
+      --red:        #A04040;
+      --text:       #3B2F2F;
+      --muted:      #7A6F6F;
+      --disabled:   #B0A8A0;
     }
     * { box-sizing: border-box; }
-    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
     a { color: var(--accent); }
 
     /* ── Sidebar ── */
@@ -26,89 +36,169 @@
       position: fixed; top: 0; left: 0; width: 220px; height: 100vh;
       background: var(--surface); border-right: 1px solid var(--border);
       padding: 20px 0; display: flex; flex-direction: column;
+      box-shadow: 1px 0 4px rgba(59,47,47,.04);
     }
-    .sidebar-brand { padding: 0 20px 20px; font-size: 15px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--border); }
-    .sidebar-brand span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-    .nav-item a { display: block; padding: 9px 20px; color: var(--muted); text-decoration: none; border-left: 3px solid transparent; transition: all .15s; }
-    .nav-item a:hover, .nav-item a.active { color: var(--text); border-left-color: var(--accent); background: rgba(124,106,247,.08); }
-    .nav-section { padding: 14px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .sidebar-brand {
+      padding: 0 20px 20px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 15px; font-weight: 600;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-brand span { display: block; font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+    .nav-item a { display: block; padding: 9px 20px; color: var(--muted); text-decoration: none; border-left: 3px solid transparent; transition: all .15s; font-size: 14px; }
+    .nav-item a:hover  { color: var(--text); background: var(--surface-alt); border-left-color: var(--border); }
+    .nav-item a.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-dim); font-weight: 500; }
+    .nav-section { padding: 14px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--disabled); }
 
     /* ── Token bar ── */
-    #token-bar { position: fixed; top: 0; left: 220px; right: 0; height: 44px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 10px; z-index: 100; }
+    #token-bar { position: fixed; top: 0; left: 220px; right: 0; height: 44px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 10px; z-index: 100; }
     #token-bar .label { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    #token-display { flex: 1; font-size: 11px; font-family: monospace; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #token-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    #token-display { flex: 1; font-size: 11px; font-family: 'JetBrains Mono', 'Courier New', monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #token-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--disabled); flex-shrink: 0; }
     #token-bar .dot.on { background: var(--green); }
 
     /* ── Main content ── */
     .main { margin-left: 220px; padding-top: 44px; }
-    .section { display: none; padding: 28px 32px; }
+    .section { display: none; padding: 32px 36px; }
     .section.active { display: block; }
-    h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+    h2 { font-family: 'Lora', Georgia, serif; font-size: 20px; font-weight: 600; margin-bottom: 24px; color: var(--text); }
 
     /* ── Cards ── */
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
-    .card-header { padding: 12px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
-    .card-body { padding: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(59,47,47,.05); }
+    .card-header { padding: 12px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; background: var(--surface-alt); border-radius: 8px 8px 0 0; color: var(--text); }
+    .card-body { padding: 20px; }
     .card-header .badge-method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
-    .badge-post { background: rgba(63,185,80,.2); color: var(--green); }
-    .badge-get  { background: rgba(88,166,255,.2); color: #58a6ff; }
-    .badge-put  { background: rgba(255,163,0,.2);  color: #ffa300; }
-    .badge-del  { background: rgba(248,81,73,.2);  color: var(--red); }
+    .badge-post { background: rgba(90,138,90,.15); color: #3d6b3d; }
+    .badge-get  { background: rgba(122,155,181,.2); color: #4a7a9b; }
+    .badge-put  { background: rgba(192,113,79,.15); color: #9e4e2a; }
+    .badge-del  { background: rgba(160,64,64,.15);  color: var(--red); }
 
     /* ── Inputs ── */
     .form-control, .form-select {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      border-radius: 6px; font-size: 13px;
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
     }
-    .form-control:focus, .form-select:focus { background: var(--bg); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(124,106,247,.25); }
-    .form-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .form-control::placeholder { color: var(--border); }
+    .form-control:focus, .form-select:focus {
+      background: white;
+      border-color: var(--accent);
+      color: var(--text);
+      box-shadow: none;
+      outline: 2px solid rgba(192,113,79,.2);
+      outline-offset: 0;
+    }
+    .form-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+    .form-control::placeholder { color: var(--disabled); }
 
     /* ── Buttons ── */
-    .btn-primary { background: var(--accent); border-color: var(--accent); font-size: 13px; }
-    .btn-primary:hover { background: #6a58e0; border-color: #6a58e0; }
-    .btn-outline-secondary { border-color: var(--border); color: var(--muted); font-size: 13px; }
-    .btn-outline-secondary:hover { background: var(--border); color: var(--text); }
-    .btn-sm { padding: 4px 12px; font-size: 12px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: white; font-size: 14px; font-weight: 500; border-radius: 6px; }
+    .btn-primary:hover, .btn-primary:focus { background: #a85e3f; border-color: #a85e3f; color: white; box-shadow: none; }
+    .btn-outline-secondary { border-color: var(--border); color: var(--muted); font-size: 14px; border-radius: 6px; background: white; }
+    .btn-outline-secondary:hover { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 4px 12px; font-size: 13px; }
 
     /* ── Response pane ── */
-    .response-pane { margin-top: 14px; }
-    .response-pane .status-line { font-size: 12px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    .status-ok  { color: var(--green); }
-    .status-err { color: var(--red); }
+    .response-pane { margin-top: 16px; }
+    .response-pane .status-line { font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .status-ok  { color: var(--green); font-weight: 500; }
+    .status-err { color: var(--red);   font-weight: 500; }
     pre.response-body {
-      background: #0d1117; color: #7ee787; padding: 14px; border-radius: 8px;
-      font-size: 12px; max-height: 260px; overflow-y: auto; margin: 0;
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      max-height: 260px;
+      overflow-y: auto;
+      margin: 0;
       border: 1px solid var(--border);
+      line-height: 1.5;
     }
 
     /* ── Campaign list ── */
-    .campaign-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s; }
-    .campaign-item:hover { border-color: var(--accent); }
-    .campaign-item .name { font-weight: 600; }
-    .campaign-item .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .campaign-item.selected { border-color: var(--accent); background: rgba(124,106,247,.06); }
+    .campaign-item { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, background .15s; }
+    .campaign-item:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .campaign-item .name { font-weight: 600; font-size: 14px; color: var(--text); }
+    .campaign-item .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .campaign-item.selected { border-color: var(--accent); background: var(--accent-dim); }
 
-    /* ── Value pills ── */
-    .value-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; }
+    /* ── Value cards ── */
+    .value-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+    .value-card:hover { border-color: var(--accent); }
     .value-card .top { display: flex; align-items: center; gap: 10px; }
-    .value-card .type-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--accent-dim); color: #ccc; }
-    .value-card .amount { font-size: 18px; font-weight: 700; }
-    .value-card .bottom { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; border: 1px solid; }
-    .pill-draft     { border-color: #555; color: #999; }
-    .pill-ready     { border-color: #ffa300; color: #ffa300; }
-    .pill-in_approval { border-color: #58a6ff; color: #58a6ff; }
-    .pill-approved  { border-color: var(--green); color: var(--green); }
-    .pill-locked    { border-color: var(--red); color: var(--red); }
-    .pill-unlocked  { border-color: #555; color: #777; }
+    .value-card .type-badge { font-size: 11px; padding: 3px 9px; border-radius: 4px; background: var(--surface-alt); color: var(--muted); font-weight: 500; border: 1px solid var(--border); }
+    .value-card .amount { font-size: 18px; font-weight: 600; color: var(--text); }
+    .value-card .bottom { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-size: 11px; padding: 2px 9px; border-radius: 20px; border: 1px solid; font-weight: 500; }
+    .pill-draft       { border-color: #C4B8A8; color: #7A6F6F; background: #F5F0E8; }
+    .pill-ready       { border-color: #7A9E7E; color: #3d6b3d; background: rgba(122,158,126,.1); }
+    .pill-in_approval { border-color: #7A9BB5; color: #4a7a9b; background: rgba(122,155,181,.1); }
+    .pill-approved    { border-color: #5A8A5A; color: #2d5a2d; background: rgba(90,138,90,.1); }
+    .pill-locked      { border-color: #C0714F; color: #9e4e2a; background: rgba(192,113,79,.1); }
+    .pill-unlocked    { border-color: #C4B8A8; color: #7A6F6F; background: #F5F0E8; }
 
     /* ── Misc ── */
-    .id-chip { font-family: monospace; font-size: 11px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; }
+    .id-chip { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 11px; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; }
     hr { border-color: var(--border); }
-    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--accent-dim); color: var(--accent); border-radius: 50%; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .alert-custom { background: rgba(124,106,247,.12); border: 1px solid var(--accent-dim); border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: var(--accent); color: white; border-radius: 50%; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .alert-custom { background: var(--accent-dim); border: 1px solid #D4B5A8; border-radius: 8px; padding: 12px 16px; font-size: 14px; margin-bottom: 20px; color: var(--text); }
+    .text-muted { color: var(--muted) !important; }
+
+    /* ── Calendar / Gantt ── */
+    .cal-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .cal-grid { min-width: 600px; }
+    .cal-header-row { display: flex; align-items: stretch; border-bottom: 2px solid var(--border); background: var(--surface-alt); }
+    .cal-bar-row    { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+    .cal-vals-row   { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); background: var(--bg); }
+    .cal-name-col   { width: 180px; flex-shrink: 0; padding: 10px 14px; font-size: 13px; border-right: 1px solid var(--border); display: flex; align-items: center; }
+    .cal-timeline-col { flex: 1; position: relative; }
+    .cal-months     { position: relative; height: 30px; }
+    .cal-month      { position: absolute; top: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; padding-left: 4px; border-left: 1px solid var(--border); }
+    .cal-bar-area   { position: relative; height: 36px; }
+    .cal-bar        { position: absolute; top: 4px; height: 28px; border-radius: 5px; background: var(--accent-dim); border: 1.5px solid var(--accent); min-width: 6px; transition: background .15s; }
+    .cal-bar:hover  { background: rgba(192,113,79,.22); }
+    .cal-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; border: 1px solid; font-size: 11px; font-weight: 500; cursor: default; white-space: nowrap; }
+    .cal-chip .chip-actions { display: none; gap: 2px; }
+    .cal-chip:hover .chip-actions { display: inline-flex; }
+    .cal-chip-edit  { display: none; gap: 3px; align-items: center; }
+    .cal-chip-btn   { background: none; border: none; padding: 0 2px; cursor: pointer; font-size: 10px; line-height: 1; opacity: 0.7; border-radius: 2px; }
+    .cal-chip-btn:hover:not(:disabled) { opacity: 1; background: rgba(0,0,0,.08); }
+    .cal-chip-btn:disabled { opacity: 0.3; cursor: default; }
+    .chip-input     { width: 72px; font-size: 11px; border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; }
+    /* Audit panel */
+    .cal-audit      { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .cal-audit-hdr  { display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: var(--surface-alt); cursor: pointer; font-weight: 600; font-size: 13px; user-select: none; }
+    .cal-audit-hdr:hover { background: var(--surface); }
+    .cal-audit-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .cal-audit-table th { padding: 8px 12px; text-align: left; font-size: 11px; color: var(--muted); font-weight: 500; background: var(--surface-alt); border-bottom: 1px solid var(--border); }
+    .cal-audit-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .cal-audit-table tr:last-child td { border-bottom: none; }
+    .cal-audit-table tr:hover td { background: var(--accent-dim); }
+    /* Toast */
+    #cal-toast { position: fixed; bottom: 24px; right: 24px; background: #3B2F2F; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9999; max-width: 320px; box-shadow: 0 2px 12px rgba(0,0,0,.2); }
+    #cal-toast.show { opacity: 1; }
+    #cal-toast.toast-err { background: var(--red); }
+
+    /* ── Side Panel ── */
+    .csp-backdrop { position: fixed; inset: 44px 0 0 220px; background: rgba(59,47,47,.18); z-index: 499; display: none; cursor: pointer; }
+    .csp-backdrop.show { display: block; }
+    .csp-wrap { position: fixed; top: 44px; right: -500px; width: 460px; height: calc(100vh - 44px); background: var(--surface); border-left: 1px solid var(--border); box-shadow: -6px 0 28px rgba(59,47,47,.14); z-index: 500; transition: right .22s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; }
+    .csp-wrap.open { right: 0; }
+    .csp-header { padding: 16px 20px 14px; border-bottom: 1px solid var(--border); background: var(--surface-alt); display: flex; align-items: flex-start; gap: 10px; flex-shrink: 0; }
+    .csp-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .csp-close-btn { background: none; border: 1px solid var(--border); cursor: pointer; font-size: 13px; color: var(--muted); padding: 4px 10px; border-radius: 4px; line-height: 1; }
+    .csp-close-btn:hover { color: var(--text); background: var(--surface-alt); }
+    .csp-vc { background: white; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; }
+    .csp-vc-top { padding: 10px 14px; background: var(--surface-alt); display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+    .csp-vc-body { padding: 12px 14px; }
+    .csp-vc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .csp-section-hdr { display: flex; align-items: center; padding: 10px 0 8px; font-weight: 600; font-size: 13px; cursor: pointer; border-top: 1px solid var(--border); margin-top: 12px; color: var(--text); user-select: none; }
+    .csp-section-hdr:hover { color: var(--accent); }
   </style>
 </head>
 <body>
@@ -128,6 +218,8 @@
     <div class="nav-item"><a href="#" onclick="show('values')" id="nav-values">Budget Values</a></div>
     <div class="nav-section">Audit</div>
     <div class="nav-item"><a href="#" onclick="show('history')" id="nav-history">Change History</a></div>
+    <div class="nav-section">Overview</div>
+    <div class="nav-item"><a href="#" onclick="show('calendar'); loadCalendar()" id="nav-calendar">Calendar</a></div>
     <div class="nav-section">Quick Ref</div>
     <div class="nav-item"><a href="/docs" target="_blank">Swagger UI ↗</a></div>
     <div class="nav-item"><a href="/health" target="_blank">Health check ↗</a></div>
@@ -311,7 +403,7 @@
               <button class="btn btn-primary" onclick="updateCampaign()">
                 <span class="badge-method badge-put">PUT</span> Update
               </button>
-              <button class="btn btn-outline-secondary" onclick="deleteCampaign()" style="color:var(--red);border-color:var(--red)">
+              <button class="btn btn-outline-secondary" onclick="deleteCampaign()" style="color:#A04040;border-color:#C4A0A0">
                 <span class="badge-method badge-del">DEL</span> Delete
               </button>
             </div>
@@ -420,13 +512,13 @@
           <div class="col-md-4">
             <label class="form-label"><span class="badge-method badge-put">PUT</span> Lock / Unlock</label>
             <div class="d-flex gap-2">
-              <button class="btn btn-primary flex-fill" onclick="setLock(true)" style="background:#c0392b;border-color:#c0392b">🔒 Lock</button>
-              <button class="btn btn-primary flex-fill" onclick="setLock(false)" style="background:#27ae60;border-color:#27ae60">🔓 Unlock</button>
+              <button class="btn btn-primary flex-fill" onclick="setLock(true)" style="background:#A04040;border-color:#A04040">🔒 Lock</button>
+              <button class="btn btn-primary flex-fill" onclick="setLock(false)" style="background:#5A8A5A;border-color:#5A8A5A">🔓 Unlock</button>
             </div>
           </div>
         </div>
         <div class="mt-2 d-flex gap-2">
-          <button class="btn btn-outline-secondary btn-sm" onclick="deleteValue()" style="color:var(--red);border-color:var(--red)">
+          <button class="btn btn-outline-secondary btn-sm" onclick="deleteValue()" style="color:#A04040;border-color:#C4A0A0">
             <span class="badge-method badge-del">DEL</span> Delete value
           </button>
         </div>
@@ -477,7 +569,42 @@
     </div>
   </div>
 
+  <!-- ────────── CALENDAR ────────── -->
+  <div id="section-calendar" class="section">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+      <h2 style="margin:0">Campaign Calendar</h2>
+      <button class="btn btn-outline-secondary btn-sm" onclick="loadCalendar()">↺ Refresh</button>
+    </div>
+    <div id="cal-container">
+      <p class="text-muted" style="font-size:13px">Click Refresh to load the calendar.</p>
+    </div>
+
+  </div>
+
 </div><!-- /main -->
+
+<div id="cal-toast"></div>
+
+<!-- ═══════════════════════ SIDE PANEL ═══════════════════════ -->
+<div id="csp-backdrop" class="csp-backdrop" onclick="closeSidePanel()"></div>
+<div id="csp-wrap" class="csp-wrap">
+  <div class="csp-header">
+    <div style="flex:1">
+      <div id="csp-name" style="font-family:'Lora',Georgia,serif;font-size:16px;font-weight:600;color:var(--text)"></div>
+      <div id="csp-dates" style="font-size:11px;color:var(--muted);margin-top:3px"></div>
+    </div>
+    <button class="csp-close-btn" onclick="closeSidePanel()" title="Close">✕ Close</button>
+  </div>
+  <div class="csp-body">
+    <div style="font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">Budget Values</div>
+    <div id="csp-values"></div>
+    <div class="csp-section-hdr" onclick="cspToggleAudit()">
+      Audit Log
+      <span id="csp-audit-chevron" class="ms-auto" style="font-size:12px">▲</span>
+    </div>
+    <div id="csp-audit-body"></div>
+  </div>
+</div>
 
 <script>
 // ══════════════════════════════════════════════════════
@@ -763,6 +890,359 @@ async function getValueHistory() {
   const vid = document.getElementById('histv-vid').value;
   const res = await apiFetch('GET', `/api/campaigns/${cid}/values/${vid}/history`);
   renderResp('histv-resp', res);
+}
+
+// ══════════════════════════════════════════════════════
+//  Calendar
+// ══════════════════════════════════════════════════════
+const STATUS_NEXT = { draft: 'ready', ready: 'in_approval', in_approval: 'approved', approved: null };
+let calData = [];
+let cspCurrentCampaignId = null;
+let _cspAuditOpen = true;
+
+function htmlEsc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, isErr) {
+  const t = document.getElementById('cal-toast');
+  t.textContent = msg;
+  t.className = 'show' + (isErr ? ' toast-err' : '');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+function daysBetween(a, b) {
+  return (new Date(b) - new Date(a)) / 86400000;
+}
+
+async function loadCalendar() {
+  const res = await apiFetch('GET', '/api/campaigns/calendar');
+  if (!res.ok) { showToast('Failed to load calendar: ' + (res.data?.detail || res.status), true); return; }
+  calData = res.data;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const container = document.getElementById('cal-container');
+  if (!calData.length) {
+    container.innerHTML = '<p class="text-muted" style="font-size:13px;padding:4px 0">No campaigns found. Create a campaign first.</p>';
+    return;
+  }
+
+  const allDates = calData.flatMap(c => [c.start_date, c.end_date]);
+  const minDate  = allDates.reduce((m, d) => d < m ? d : m);
+  const maxDate  = allDates.reduce((m, d) => d > m ? d : m);
+  const totalDays = Math.max(daysBetween(minDate, maxDate), 1);
+
+  // Month header markers
+  const cur = new Date(minDate); cur.setDate(1);
+  const endD = new Date(maxDate);
+  const monthMarkers = [];
+  while (cur <= endD) {
+    const pct = Math.max(0, daysBetween(minDate, cur.toISOString().slice(0,10)) / totalDays * 100).toFixed(1);
+    monthMarkers.push(`<div class="cal-month" style="left:${pct}%">${cur.toLocaleDateString('en-US',{month:'short',year:'numeric'})}</div>`);
+    cur.setMonth(cur.getMonth() + 1);
+  }
+
+  const rowsHtml = calData.map(c => {
+    const {barHtml, valsHtml} = renderCalRowParts(c, minDate, totalDays);
+    return barHtml + valsHtml;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="cal-wrap">
+      <div class="cal-grid">
+        <div class="cal-header-row">
+          <div class="cal-name-col" style="font-size:11px;color:var(--muted);font-weight:400">Campaign</div>
+          <div class="cal-timeline-col"><div class="cal-months">${monthMarkers.join('')}</div></div>
+        </div>
+        ${rowsHtml}
+      </div>
+    </div>`;
+}
+
+function renderCalRowParts(c, minDate, totalDays) {
+  const startOff = Math.max(0, daysBetween(minDate, c.start_date));
+  const dur      = Math.max(0, daysBetween(c.start_date, c.end_date));
+  const leftPct  = (startOff / totalDays * 100).toFixed(2);
+  const widthPct = (dur      / totalDays * 100).toFixed(2);
+
+  const barHtml = `<div class="cal-bar-row" id="calrow-bar-${c.id}">
+    <div class="cal-name-col" style="cursor:pointer;flex-direction:column;align-items:flex-start"
+         onclick="openSidePanel('${c.id}')">
+      <div style="font-weight:600">${htmlEsc(c.name)}</div>
+      <div style="font-size:10px;color:var(--muted)">${c.start_date} – ${c.end_date}</div>
+    </div>
+    <div class="cal-timeline-col">
+      <div class="cal-bar-area">
+        <div class="cal-bar" style="left:${leftPct}%;width:${widthPct}%;cursor:pointer"
+             title="${htmlEsc(c.name)}: ${c.start_date} – ${c.end_date}"
+             onclick="openSidePanel('${c.id}')"></div>
+      </div>
+    </div>
+  </div>`;
+
+  const chipsHtml = c.values.length
+    ? c.values.map(v => renderChip(c.id, v)).join(' ')
+    : '<span style="font-size:11px;color:var(--muted)">No budget values</span>';
+
+  const valsHtml = `<div class="cal-vals-row" id="calrow-vals-${c.id}">
+    <div class="cal-name-col"></div>
+    <div style="flex:1;padding:6px 12px 10px;display:flex;flex-wrap:wrap;gap:5px">${chipsHtml}</div>
+  </div>`;
+
+  return {barHtml, valsHtml};
+}
+
+function renderChip(cid, v) {
+  const label = htmlEsc(v.value_type.replace('budget_', 'Budget '));
+  const lockIcon = v.is_locked ? '🔒' : '🔓';
+  const next = STATUS_NEXT[v.status];
+  const advBtn = next
+    ? `<button class="cal-chip-btn" title="Advance to ${next}" onclick="calAdvanceStatus(this)">▶ ${htmlEsc(next.split('_')[0])}</button>`
+    : `<button class="cal-chip-btn" disabled title="Already approved">✓</button>`;
+  return `<div class="cal-chip pill-${v.status}" data-cid="${cid}" data-vid="${v.id}" data-status="${v.status}" data-locked="${v.is_locked}">
+    <span>${label}</span><span>${lockIcon}</span><span>$${Number(v.value).toLocaleString()}</span>
+    <span class="chip-actions">
+      ${advBtn}
+      <button class="cal-chip-btn" title="${v.is_locked ? 'Unlock' : 'Lock'}" onclick="calToggleLock(this)">${v.is_locked ? '🔓' : '🔒'}</button>
+      <button class="cal-chip-btn" title="Edit value" onclick="calStartEdit(this)">✎</button>
+    </span>
+    <span class="cal-chip-edit">
+      <input class="chip-input" type="number" step="any" value="${v.value}">
+      <button class="cal-chip-btn" onclick="calSaveEdit(this)" title="Save">✓</button>
+      <button class="cal-chip-btn" onclick="calCancelEdit(this)" title="Cancel">✗</button>
+    </span>
+  </div>`;
+}
+
+async function calRefreshRow(cid) {
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/values`);
+  if (!res.ok) { showToast('Refresh failed', true); return; }
+  const idx = calData.findIndex(c => c.id === cid);
+  if (idx < 0) return;
+  calData[idx].values = res.data;
+
+  const allDates  = calData.flatMap(c => [c.start_date, c.end_date]);
+  const minDate   = allDates.reduce((m, d) => d < m ? d : m);
+  const maxDate   = allDates.reduce((m, d) => d > m ? d : m);
+  const totalDays = Math.max(daysBetween(minDate, maxDate), 1);
+
+  const {barHtml, valsHtml} = renderCalRowParts(calData[idx], minDate, totalDays);
+  const swap = (id, html) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html.trim();
+    el.replaceWith(tmp.firstElementChild);
+  };
+  swap('calrow-bar-'  + cid, barHtml);
+  swap('calrow-vals-' + cid, valsHtml);
+
+  // Also update side panel value cards if open for this campaign
+  if (cspCurrentCampaignId === cid) {
+    const vcEl = document.getElementById('csp-values');
+    if (vcEl) {
+      vcEl.innerHTML = res.data.length
+        ? res.data.map(v => renderCspValueCard(cid, v)).join('')
+        : '<p style="font-size:12px;color:var(--muted)">No budget values yet.</p>';
+    }
+  }
+}
+
+async function calAdvanceStatus(btn) {
+  const chip = btn.closest('.cal-chip');
+  const {cid, vid, status} = chip.dataset;
+  const next = STATUS_NEXT[status];
+  if (!next) return;
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}/status`, {status: next});
+  if (res.ok) { showToast(`Status → ${next}`); await calRefreshRow(cid); }
+  else { showToast(res.data?.detail || 'Status update failed', true); btn.disabled = false; }
+}
+
+async function calToggleLock(btn) {
+  const chip = btn.closest('.cal-chip');
+  const {cid, vid, locked} = chip.dataset;
+  const newLocked = locked !== 'true';
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}/lock`, {is_locked: newLocked});
+  if (res.ok) { showToast(newLocked ? 'Value locked' : 'Value unlocked'); await calRefreshRow(cid); }
+  else { showToast(res.data?.detail || 'Lock update failed', true); btn.disabled = false; }
+}
+
+function calStartEdit(btn) {
+  const chip = btn.closest('.cal-chip');
+  chip.querySelector('.chip-actions').style.display = 'none';
+  chip.querySelector('.cal-chip-edit').style.display = 'inline-flex';
+  chip.querySelector('.chip-input').select();
+}
+
+function calCancelEdit(btn) {
+  const chip = btn.closest('.cal-chip');
+  chip.querySelector('.chip-actions').style.display = '';
+  chip.querySelector('.cal-chip-edit').style.display = 'none';
+}
+
+async function calSaveEdit(btn) {
+  const chip = btn.closest('.cal-chip');
+  const {cid, vid} = chip.dataset;
+  const val = parseFloat(chip.querySelector('.chip-input').value);
+  if (isNaN(val) || val < 0) { showToast('Enter a valid amount ≥ 0', true); return; }
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}`, {value: val});
+  if (res.ok) { showToast('Value updated'); await calRefreshRow(cid); }
+  else { showToast(res.data?.detail || 'Update failed', true); btn.disabled = false; }
+}
+
+// ══════════════════════════════════════════════════════
+//  Side Panel
+// ══════════════════════════════════════════════════════
+function openSidePanel(cid) {
+  cspCurrentCampaignId = cid;
+  _cspAuditOpen = true;
+  const c = calData.find(x => x.id === cid);
+  if (!c) return;
+
+  document.getElementById('csp-name').textContent = c.name;
+  document.getElementById('csp-dates').textContent = c.start_date + ' – ' + c.end_date;
+  document.getElementById('csp-values').innerHTML = '<p style="font-size:12px;color:var(--muted)">Loading…</p>';
+  document.getElementById('csp-audit-body').innerHTML = '<p style="font-size:12px;color:var(--muted)">Loading…</p>';
+  document.getElementById('csp-audit-body').style.display = 'block';
+  document.getElementById('csp-audit-chevron').textContent = '▲';
+  document.getElementById('csp-wrap').classList.add('open');
+  document.getElementById('csp-backdrop').classList.add('show');
+
+  cspRefreshValues(cid);
+  cspLoadAudit(cid);
+}
+
+function closeSidePanel() {
+  document.getElementById('csp-wrap').classList.remove('open');
+  document.getElementById('csp-backdrop').classList.remove('show');
+  cspCurrentCampaignId = null;
+}
+
+async function cspRefreshValues(cid) {
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/values`);
+  const el = document.getElementById('csp-values');
+  if (!res.ok) { el.innerHTML = '<p style="color:var(--red);font-size:12px">Failed to load values.</p>'; return; }
+  el.innerHTML = res.data.length
+    ? res.data.map(v => renderCspValueCard(cid, v)).join('')
+    : '<p style="font-size:12px;color:var(--muted)">No budget values yet.</p>';
+  const idx = calData.findIndex(c => c.id === cid);
+  if (idx >= 0) calData[idx].values = res.data;
+}
+
+function renderCspValueCard(cid, v) {
+  const label = htmlEsc(v.value_type.replace('budget_', 'Budget '));
+  const next = STATUS_NEXT[v.status];
+  const advBtn = next
+    ? `<button class="btn btn-outline-secondary btn-sm" onclick="cspAdvanceStatus('${cid}','${v.id}','${next}',this)">▶ Advance to: ${htmlEsc(next.replace('_', ' '))}</button>`
+    : `<button class="btn btn-outline-secondary btn-sm" disabled>✓ Approved</button>`;
+  const lockBtnLabel = v.is_locked ? '🔓 Unlock' : '🔒 Lock';
+  const inputDisabled = v.is_locked ? 'disabled' : '';
+  const saveBtn = v.is_locked
+    ? ''
+    : `<button class="btn btn-primary btn-sm" onclick="cspSaveValue('${cid}','${v.id}',this)" style="white-space:nowrap">Save</button>`;
+  const lockedNote = v.is_locked
+    ? '<div style="font-size:11px;color:var(--muted);margin-top:4px">Unlock to edit this value.</div>'
+    : '';
+  return `<div class="csp-vc">
+    <div class="csp-vc-top">
+      <span class="type-badge">${label}</span>
+      <span class="pill pill-${v.status} ms-1">${v.status}</span>
+      <span class="ms-auto" style="font-size:12px;color:${v.is_locked ? 'var(--accent)' : 'var(--muted)'}">${v.is_locked ? '🔒 Locked' : '🔓 Unlocked'}</span>
+    </div>
+    <div class="csp-vc-body">
+      <div>
+        <label class="form-label">Amount</label>
+        <div class="input-group" style="max-width:240px">
+          <input type="number" step="any" class="form-control" value="${v.value}" ${inputDisabled} id="csp-amount-${v.id}">
+          ${saveBtn}
+        </div>
+        ${lockedNote}
+      </div>
+      <div class="csp-vc-actions">
+        ${advBtn}
+        <button class="btn btn-outline-secondary btn-sm" onclick="cspToggleLock('${cid}','${v.id}',${!v.is_locked},this)">${lockBtnLabel}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function cspAdvanceStatus(cid, vid, next, btn) {
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}/status`, {status: next});
+  if (res.ok) { showToast(`Status → ${next}`); await calRefreshRow(cid); cspLoadAudit(cid); }
+  else { showToast(res.data?.detail || 'Status update failed', true); btn.disabled = false; }
+}
+
+async function cspToggleLock(cid, vid, newLocked, btn) {
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}/lock`, {is_locked: newLocked});
+  if (res.ok) { showToast(newLocked ? 'Value locked' : 'Value unlocked'); await calRefreshRow(cid); cspLoadAudit(cid); }
+  else { showToast(res.data?.detail || 'Lock update failed', true); btn.disabled = false; }
+}
+
+async function cspSaveValue(cid, vid, btn) {
+  const inp = document.getElementById('csp-amount-' + vid);
+  const val = parseFloat(inp.value);
+  if (isNaN(val) || val < 0) { showToast('Enter a valid amount ≥ 0', true); return; }
+  btn.disabled = true;
+  const res = await apiFetch('PUT', `/api/campaigns/${cid}/values/${vid}`, {value: val});
+  if (res.ok) { showToast('Value updated'); await calRefreshRow(cid); cspLoadAudit(cid); }
+  else { showToast(res.data?.detail || 'Update failed', true); btn.disabled = false; }
+}
+
+async function cspLoadAudit(cid) {
+  const body = document.getElementById('csp-audit-body');
+  if (!body) return;
+  body.innerHTML = '<p style="font-size:12px;color:var(--muted)">Loading…</p>';
+  const res = await apiFetch('GET', `/api/campaigns/${cid}/history`);
+  if (!res.ok) { body.innerHTML = '<p style="font-size:12px;color:var(--red)">Failed to load history.</p>'; return; }
+  const logs = res.data;
+  if (!logs.length) { body.innerHTML = '<p style="font-size:12px;color:var(--muted);padding:6px 0">No audit entries yet.</p>'; return; }
+  body.innerHTML = `<table class="cal-audit-table" style="margin-top:6px">
+    <thead><tr>
+      <th>Date</th><th>Action</th><th>Change</th><th>By</th>
+    </tr></thead>
+    <tbody>${logs.map(l => {
+      const ov = l.old_value, nv = l.new_value;
+      let change;
+      if (l.action === 'created') {
+        change = nv ? `$${Number(nv.value||0).toLocaleString()} · ${nv.status||''}` : '—';
+      } else if (l.action === 'deleted') {
+        change = ov ? `was $${Number(ov.value||0).toLocaleString()}` : '—';
+      } else {
+        const parts = [];
+        if (ov && nv) {
+          if (String(ov.value) !== String(nv.value))
+            parts.push(`$${Number(ov.value).toLocaleString()} → $${Number(nv.value).toLocaleString()}`);
+          if (ov.status !== nv.status) parts.push(`${ov.status} → ${nv.status}`);
+          if (ov.is_locked !== nv.is_locked) parts.push(nv.is_locked ? 'locked' : 'unlocked');
+        }
+        change = parts.join(' · ') || '—';
+      }
+      const actCls = l.action === 'created' ? 'pill-ready' : l.action === 'deleted' ? 'pill-locked' : 'pill-in_approval';
+      const displayName = l.changed_by_name || (l.changed_by ? l.changed_by.slice(0, 10) + '…' : '—');
+      return `<tr>
+        <td style="font-size:11px;white-space:nowrap">${new Date(l.changed_at).toLocaleString()}</td>
+        <td><span class="pill ${actCls}">${l.action}</span></td>
+        <td>${htmlEsc(change)}</td>
+        <td style="font-size:11px">${htmlEsc(displayName)}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function cspToggleAudit() {
+  _cspAuditOpen = !_cspAuditOpen;
+  const body = document.getElementById('csp-audit-body');
+  body.style.display = _cspAuditOpen ? 'block' : 'none';
+  document.getElementById('csp-audit-chevron').textContent = _cspAuditOpen ? '▲' : '▼';
+  if (_cspAuditOpen && cspCurrentCampaignId) cspLoadAudit(cspCurrentCampaignId);
 }
 </script>
 </body>

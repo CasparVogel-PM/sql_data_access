@@ -8,6 +8,7 @@ from ..models.campaign import (
     CampaignCreate, CampaignRead, CampaignUpdate,
     ValueCreate, ValueRead, ValueUpdate, StatusUpdate, LockUpdate,
     TokenResponse, AgentRegister, TokenRequest, RefreshRequest,
+    CalendarCampaignRead,
 )
 from ..services import campaign_service as svc
 from .. import database_models as models
@@ -71,6 +72,14 @@ def list_campaigns(
     agent: dict = Depends(_require_auth),
 ):
     return svc.list_campaigns(db)
+
+
+@router.get("/campaigns/calendar", response_model=List[CalendarCampaignRead])
+def get_calendar(
+    db: Session = Depends(get_db),
+    agent: dict = Depends(_require_auth),
+):
+    return svc.list_campaigns_calendar(db)
 
 
 @router.get("/campaigns/{campaign_id}", response_model=CampaignRead)

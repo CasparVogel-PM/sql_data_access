@@ -75,6 +75,26 @@ class LockUpdate(BaseModel):
     is_locked: bool
 
 
+class CalendarValueRead(BaseModel):
+    id: UUID
+    value_type: str
+    value: float
+    is_locked: bool
+    status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CalendarCampaignRead(BaseModel):
+    id: UUID
+    name: str
+    start_date: date
+    end_date: date
+    values: List[CalendarValueRead]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class TokenRequest(BaseModel):
     client_id: str
     client_secret: str

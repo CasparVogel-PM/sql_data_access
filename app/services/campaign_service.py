@@ -30,6 +30,15 @@ def list_campaigns(db: Session) -> List[models.Campaign]:
     return db.query(models.Campaign).all()
 
 
+def list_campaigns_calendar(db: Session) -> List[models.Campaign]:
+    from sqlalchemy.orm import joinedload
+    return (
+        db.query(models.Campaign)
+        .options(joinedload(models.Campaign.values))
+        .all()
+    )
+
+
 def get_campaign(db: Session, campaign_id) -> Optional[models.Campaign]:
     return db.query(models.Campaign).filter(models.Campaign.id == campaign_id).one_or_none()
 
@@ -152,12 +161,31 @@ def toggle_lock(
 
 
 def get_history(db: Session, campaign_id):
-    return (
+    logs = (
         db.query(models.AuditLog)
         .filter(models.AuditLog.campaign_id == campaign_id)
         .order_by(models.AuditLog.changed_at.desc())
         .all()
     )
+    agent_ids = {l.changed_by for l in logs if l.changed_by}
+    name_map: dict = {}
+    if agent_ids:
+        all_agents = db.query(models.Agent).all()
+        name_map = {str(a.id): a.name for a in all_agents if str(a.id) in agent_ids}
+    return [
+        {
+            "id": str(l.id),
+            "campaign_id": str(l.campaign_id),
+            "value_id": str(l.value_id) if l.value_id else None,
+            "action": l.action.value if hasattr(l.action, "value") else l.action,
+            "old_value": l.old_value,
+            "new_value": l.new_value,
+            "changed_by": l.changed_by,
+            "changed_by_name": name_map.get(l.changed_by) if l.changed_by else None,
+            "changed_at": l.changed_at.isoformat() if l.changed_at else None,
+        }
+        for l in logs
+    ]
 
 
 def get_value_history(db: Session, value_id):
